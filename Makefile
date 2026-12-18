@@ -18,9 +18,23 @@ DATABASE_URL ?= postgres://soroforge:soroforge@localhost:5432/soroforge?sslmode=
 .DEFAULT_GOAL := help
 
 .PHONY: help
-help: ## Show this help
-	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+## Show this help
+help:
+	@awk ' \
+		/^## / { desc = substr($$0, 4); next } \
+		/^[a-zA-Z0-9_-]+:/ { \
+			name = substr($$0, 1, index($$0, ":") - 1); \
+			if (match($$0, /## /)) { \
+				printf "  \033[36m%-18s\033[0m %s\n", name, substr($$0, RSTART + 3); \
+				desc = ""; \
+				next; \
+			} \
+			if (desc != "") { printf "  \033[36m%-18s\033[0m %s\n", name, desc } \
+			desc = ""; \
+			next \
+		} \
+		{ desc = "" } \
+	' $(MAKEFILE_LIST)
 
 . PHONY: build
 build: ## Build the binary into bin/
@@ -59,22 +73,22 @@ test-live: ## Run the read-only smoke tests against live Stellar testnet
 
 .PHONY: test-e2e
 ## Run the deploy/upgrade end-to-end test against a local quickstart network (see internal/e2e/README.md)
-test-e2e: ## Run the deploy/upgrade end-to-end test against a local quickstart network (see internal/e2e/README.md)
+test-e2e:
 	go test -tags e2e ./internal/e2e/ -count=1 -v
 
 .PHONY: fmt
 ## Format the code
-fmt: ## Format the code
+fmt:
 	gofmt -w .
 
 .PHONY: vet
 ## Run go vet
-vet: ## Run go vet
+vet:
 	go vet ./...
 
 .PHONY: lint
 ## Run golangci-lint at the version CI pins (.golangci.yml)
-lint: ## Run golangci-lint at the version CI pins (.golangci.yml)
+lint:
 	$(GOLANGCI_LINT) run ./...
 
 .PHONY: check
